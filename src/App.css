@@ -638,7 +638,7 @@
 
 .back-to-hub { align-self: flex-start; }
 
-/* Hold-to-exit back arrow: a ring fills over 3s while held. */
+/* Hold buttons (back arrow, Clear): a ring fills over 3s while held. */
 .hold-exit {
   position: relative;
   width: 60px;
@@ -666,7 +666,7 @@
 }
 .hold-ring-track { fill: none; stroke: rgba(255, 255, 255, 0.18); stroke-width: 4; }
 .hold-ring-fill { fill: none; stroke: #ffd54f; stroke-width: 5; stroke-linecap: round; }
-.hold-arrow {
+.hold-icon {
   position: relative;
   color: #fff;
   font-size: 1.6rem;

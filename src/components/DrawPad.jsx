@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import HoldToExit from './HoldToExit.jsx'
+import HoldButton from './HoldButton.jsx'
 
 const LINE_WIDTH = 8
 
@@ -247,8 +247,8 @@ export default function DrawPad({ onBack }) {
       <canvas ref={previewRef} className="draw-canvas draw-preview" aria-hidden="true" />
 
       <div className="draw-bar draw-bar-top">
-        <button className="draw-btn" onClick={clearCanvas}>🧽 Clear</button>
-        <HoldToExit onExit={onBack} />
+        <HoldButton onHold={clearCanvas} icon="🧽" label="Hold to clear" />
+        <HoldButton onHold={onBack} icon="↩" label="Hold to go back" />
       </div>
 
       <div className="draw-bar draw-bar-bottom">

@@ -14,7 +14,7 @@ and a per-round timer.
 ## Layout
 - `src/App.jsx` — state machine (`hub` → Color Crates `menu` → `playing` → `crate`, or `hub` → `draw`), score/streak/timer, prize bag.
 - `src/components/GameHub.jsx` — "Game Room" picker shown first; lists the games (add new games to its `GAMES` list).
-- `src/components/DrawPad.jsx` — Finger Paint: full-screen (borderless) canvas, line tool + shape button (circle, square, triangle, star, heart — drag to size, tap to stamp), color slider. Exit is a hold-to-go-back arrow (top right, 3s hold with filling ring — `HoldToExit.jsx`).
+- `src/components/DrawPad.jsx` — Finger Paint: full-screen (borderless) canvas, line tool + shape button (circle, square, triangle, star, heart — drag to size, tap to stamp), color slider. Clear (top left) and the back arrow (top right) are hold-for-3s buttons with a filling ring — `HoldButton.jsx`.
 - `src/components/StartMenu.jsx` — difficulty picker + best score.
 - `src/components/GameBoard.jsx` — prompt, color grid, HUD, per-round timer.
 - `src/components/CrateReveal.jsx` — success → open crate → prize → Next Round.

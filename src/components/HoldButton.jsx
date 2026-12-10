@@ -4,9 +4,10 @@ const HOLD_SECONDS = 3
 const R = 26
 const CIRC = 2 * Math.PI * R
 
-// A back arrow that only fires after being held for HOLD_SECONDS. A ring
+// A round button that only fires after being held for HOLD_SECONDS. A ring
 // fills around it while you hold; letting go early cancels and resets it.
-export default function HoldToExit({ onExit, label = 'Hold to go back' }) {
+// Used for Finger Paint's back arrow and Clear so neither fires by accident.
+export default function HoldButton({ onHold, icon, label }) {
   const [holding, setHolding] = useState(false)
 
   function start(e) {
@@ -41,10 +42,14 @@ export default function HoldToExit({ onExit, label = 'Hold to go back' }) {
             strokeDashoffset: holding ? 0 : CIRC,
             transition: holding ? `stroke-dashoffset ${HOLD_SECONDS}s linear` : 'stroke-dashoffset 0.2s ease-out',
           }}
-          onTransitionEnd={() => { if (holding) onExit() }}
+          onTransitionEnd={() => {
+            if (!holding) return
+            setHolding(false)
+            onHold()
+          }}
         />
       </svg>
-      <span className="hold-arrow">↩</span>
+      <span className="hold-icon">{icon}</span>
     </button>
   )
 }
