@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import StartMenu from './components/StartMenu.jsx'
 import GameBoard from './components/GameBoard.jsx'
 import CrateReveal from './components/CrateReveal.jsx'
+import DrawPad from './components/DrawPad.jsx'
 import { makePrizeBag, PRIZES } from './data/prizes.js'
 import './App.css'
 
@@ -19,7 +20,7 @@ function formatTime(seconds) {
 
 export default function App() {
   const [devMode, setDevMode] = useState(() => window.location.pathname.includes('/dev'))
-  const [phase, setPhase] = useState('menu') // 'menu' | 'playing' | 'crate'
+  const [phase, setPhase] = useState('menu') // 'menu' | 'playing' | 'crate' | 'draw'
   const [difficulty, setDifficulty] = useState('easy')
   // Hardcore mode: a single wrong pick ends the run.
   const [hardcore, setHardcore] = useState(false)
@@ -131,6 +132,7 @@ export default function App() {
           hardcore={hardcore}
           onToggleHardcore={() => setHardcore((h) => !h)}
           onDevUnlock={() => setDevMode(true)}
+          onDraw={() => setPhase('draw')}
         />
       )}
 
@@ -147,6 +149,8 @@ export default function App() {
           onQuit={quitToMenu}
         />
       )}
+
+      {phase === 'draw' && <DrawPad onBack={quitToMenu} />}
 
       {phase === 'crate' && (
         <CrateReveal

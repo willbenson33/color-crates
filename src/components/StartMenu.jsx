@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { DIFFICULTIES } from '../data/colors.js'
 
-export default function StartMenu({ bestScore, onStart, hardcore, onToggleHardcore, onDevUnlock }) {
+export default function StartMenu({ bestScore, onStart, hardcore, onToggleHardcore, onDevUnlock, onDraw }) {
   const tapCount = useRef(0)
   const tapTimer = useRef(null)
 
@@ -58,6 +58,14 @@ export default function StartMenu({ bestScore, onStart, hardcore, onToggleHardco
           </button>
         ))}
       </div>
+
+      <button type="button" className="draw-menu-btn" onClick={onDraw}>
+        <span className="draw-menu-icon">🖍️</span>
+        <span className="draw-menu-text">
+          <span className="draw-menu-name">Finger Paint</span>
+          <span className="draw-menu-desc">Draw with your finger, pick any color</span>
+        </span>
+      </button>
 
       <p className="best-score">🏆 Best Score: {bestScore}</p>
     </div>
