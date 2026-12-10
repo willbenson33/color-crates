@@ -75,7 +75,8 @@ export default function DrawPad({ onBack }) {
   const drawing = useRef(false)
   const startPoint = useRef(null)
   const lastPoint = useRef(null)
-  const snapshot = useRef(null) // canvas pixels before a shape drag, for live preview
+  const previewRef = useRef(null) // see-through layer for the live shape preview
+  const pendingResize = useRef(false)
   const [slider, setSlider] = useState(5)
   const [tool, setTool] = useState('line') // 'line' or a shape key
   const [shapeKey, setShapeKey] = useState('circle') // last shape picked
@@ -87,31 +88,48 @@ export default function DrawPad({ onBack }) {
   toolRef.current = tool
   const currentShape = SHAPES.find((s) => s.key === shapeKey)
 
-  // Size the canvas to fill the screen (at device pixel ratio for crisp lines).
-  // Preserves the existing drawing when the size changes.
-  useEffect(() => {
+  // Size both canvases to fill the screen (at device pixel ratio for crisp
+  // lines). The drawing is copied across synchronously so nothing is redrawn
+  // late, and resizes that arrive mid-stroke wait until the finger lifts.
+  function resize() {
+    if (drawing.current) {
+      pendingResize.current = true
+      return
+    }
     const canvas = canvasRef.current
-    function resize() {
-      const rect = canvas.getBoundingClientRect()
-      const dpr = window.devicePixelRatio || 1
-      const w = Math.round(rect.width * dpr)
-      const h = Math.round(rect.height * dpr)
-      if (canvas.width === w && canvas.height === h) return
-      const saved = canvas.width && canvas.height ? canvas.toDataURL() : null
-      const oldW = canvas.width / dpr
-      const oldH = canvas.height / dpr
-      canvas.width = w
-      canvas.height = h
-      const ctx = canvas.getContext('2d')
+    const preview = previewRef.current
+    if (!canvas || !preview) return
+    const rect = canvas.getBoundingClientRect()
+    const dpr = window.devicePixelRatio || 1
+    const w = Math.round(rect.width * dpr)
+    const h = Math.round(rect.height * dpr)
+    if (canvas.width === w && canvas.height === h) return
+
+    let copy = null
+    if (canvas.width && canvas.height) {
+      copy = document.createElement('canvas')
+      copy.width = canvas.width
+      copy.height = canvas.height
+      copy.getContext('2d').drawImage(canvas, 0, 0)
+    }
+    for (const c of [canvas, preview]) {
+      c.width = w
+      c.height = h
+      const ctx = c.getContext('2d')
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
-      if (saved) {
-        const img = new Image()
-        img.onload = () => ctx.drawImage(img, 0, 0, oldW, oldH)
-        img.src = saved
-      }
     }
+    if (copy) {
+      const ctx = canvas.getContext('2d')
+      ctx.save()
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.drawImage(copy, 0, 0)
+      ctx.restore()
+    }
+  }
+
+  useEffect(() => {
     resize()
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
@@ -119,6 +137,14 @@ export default function DrawPad({ onBack }) {
 
   function ctx2d() {
     return canvasRef.current.getContext('2d')
+  }
+
+  function clearLayer(c) {
+    const ctx = c.getContext('2d')
+    ctx.save()
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, c.width, c.height)
+    ctx.restore()
   }
 
   function pointFrom(e) {
@@ -135,32 +161,30 @@ export default function DrawPad({ onBack }) {
 
   function handleDown(e) {
     e.preventDefault()
+    if (drawing.current) return // ignore a second finger mid-stroke
     setPickerOpen(false)
     canvasRef.current.setPointerCapture(e.pointerId)
     drawing.current = true
     const p = pointFrom(e)
     startPoint.current = p
     lastPoint.current = p
-    const ctx = ctx2d()
 
     if (toolRef.current === 'line') {
       // Draw a dot so a single tap leaves a mark.
+      const ctx = ctx2d()
       ctx.fillStyle = colorRef.current
       ctx.beginPath()
       ctx.arc(p.x, p.y, LINE_WIDTH / 2, 0, Math.PI * 2)
       ctx.fill()
-    } else {
-      const c = canvasRef.current
-      snapshot.current = ctx.getImageData(0, 0, c.width, c.height)
     }
   }
 
   function handleMove(e) {
     if (!drawing.current) return
     const p = pointFrom(e)
-    const ctx = ctx2d()
 
     if (toolRef.current === 'line') {
+      const ctx = ctx2d()
       ctx.strokeStyle = colorRef.current
       ctx.lineWidth = LINE_WIDTH
       ctx.beginPath()
@@ -168,9 +192,11 @@ export default function DrawPad({ onBack }) {
       ctx.lineTo(p.x, p.y)
       ctx.stroke()
     } else {
-      // Live preview: restore the pre-drag pixels, then draw the shape fresh.
-      ctx.putImageData(snapshot.current, 0, 0)
-      drawShape(ctx, SHAPES.find((s) => s.key === toolRef.current), startPoint.current, p)
+      // Live preview lives on the top layer only: wipe it and draw the shape
+      // fresh. The real drawing underneath is never touched until release.
+      const preview = previewRef.current
+      clearLayer(preview)
+      drawShape(preview.getContext('2d'), SHAPES.find((s) => s.key === toolRef.current), startPoint.current, p)
     }
     lastPoint.current = p
   }
@@ -180,26 +206,26 @@ export default function DrawPad({ onBack }) {
     drawing.current = false
     const shape = SHAPES.find((s) => s.key === toolRef.current)
     if (shape) {
+      clearLayer(previewRef.current)
       const a = startPoint.current
       const b = lastPoint.current
-      // A tap (no real drag) stamps a medium-sized shape centered on the finger.
       if (Math.abs(b.x - a.x) < 10 && Math.abs(b.y - a.y) < 10) {
-        const ctx = ctx2d()
-        ctx.putImageData(snapshot.current, 0, 0)
-        drawShape(ctx, shape, { x: a.x - 40, y: a.y - 40 }, { x: a.x + 40, y: a.y + 40 })
+        // A tap (no real drag) stamps a medium-sized shape centered on the finger.
+        drawShape(ctx2d(), shape, { x: a.x - 40, y: a.y - 40 }, { x: a.x + 40, y: a.y + 40 })
+      } else {
+        // Commit exactly one shape, where the finger let go.
+        drawShape(ctx2d(), shape, a, b)
       }
     }
-    snapshot.current = null
     lastPoint.current = null
+    if (pendingResize.current) {
+      pendingResize.current = false
+      resize()
+    }
   }
 
   function clearCanvas() {
-    const canvas = canvasRef.current
-    const ctx = ctx2d()
-    ctx.save()
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.restore()
+    clearLayer(canvasRef.current)
   }
 
   function pickShape(key) {
@@ -218,6 +244,7 @@ export default function DrawPad({ onBack }) {
         onPointerUp={handleUp}
         onPointerCancel={handleUp}
       />
+      <canvas ref={previewRef} className="draw-canvas draw-preview" aria-hidden="true" />
 
       <div className="draw-bar draw-bar-top">
         <button className="draw-btn" onClick={clearCanvas}>🧽 Clear</button>
