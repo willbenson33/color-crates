@@ -675,3 +675,9 @@
 }
 
 .draw-preview { pointer-events: none; }
+
+.neon-btn.active {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 10px #ff4fd8, 0 0 20px #4fc3ff;
+}

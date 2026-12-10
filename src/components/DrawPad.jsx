@@ -86,6 +86,10 @@ export default function DrawPad({ onBack }) {
   colorRef.current = color
   const toolRef = useRef(tool)
   toolRef.current = tool
+  const [neon, setNeon] = useState(false)
+  const neonRef = useRef(neon)
+  neonRef.current = neon
+  const strokePoints = useRef([]) // the current neon line, redrawn whole each move
   const currentShape = SHAPES.find((s) => s.key === shapeKey)
 
   // Size both canvases to fill the screen (at device pixel ratio for crisp
@@ -152,10 +156,48 @@ export default function DrawPad({ onBack }) {
     return { x: e.clientX - rect.left, y: e.clientY - rect.top }
   }
 
+  // Neon look: a wide colored glow, a solid colored tube, then a bright
+  // white-hot core down the middle. `trace` builds the path to stroke.
+  function neonStroke(ctx, trace) {
+    const dpr = window.devicePixelRatio || 1 // shadowBlur ignores the canvas scale
+    const color = colorRef.current
+    ctx.save()
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = color
+    ctx.shadowColor = color
+    ctx.beginPath()
+    trace(ctx)
+    ctx.lineWidth = LINE_WIDTH + 2
+    ctx.shadowBlur = 24 * dpr
+    ctx.stroke()
+    ctx.shadowBlur = 10 * dpr
+    ctx.stroke()
+    ctx.shadowBlur = 0
+    ctx.lineWidth = LINE_WIDTH * 0.4
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  function traceLine(points) {
+    return (ctx) => {
+      ctx.moveTo(points[0].x, points[0].y)
+      if (points.length === 1) ctx.lineTo(points[0].x + 0.01, points[0].y) // a tap = a glowing dot
+      for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y)
+    }
+  }
+
+  // Shapes are filled normally; in neon mode they become glowing outlines.
   function drawShape(ctx, shape, a, b) {
+    const trace = (c) => shape.path(c, a.x, a.y, b.x - a.x, b.y - a.y)
+    if (neonRef.current) {
+      neonStroke(ctx, trace)
+      return
+    }
     ctx.fillStyle = colorRef.current
     ctx.beginPath()
-    shape.path(ctx, a.x, a.y, b.x - a.x, b.y - a.y)
+    trace(ctx)
     ctx.fill()
   }
 
@@ -169,7 +211,13 @@ export default function DrawPad({ onBack }) {
     startPoint.current = p
     lastPoint.current = p
 
-    if (toolRef.current === 'line') {
+    if (toolRef.current === 'line' && neonRef.current) {
+      // Neon lines are previewed on the top layer and committed on release,
+      // so the glow is drawn once over the whole line instead of piling up.
+      strokePoints.current = [p]
+      clearLayer(previewRef.current)
+      neonStroke(previewRef.current.getContext('2d'), traceLine(strokePoints.current))
+    } else if (toolRef.current === 'line') {
       // Draw a dot so a single tap leaves a mark.
       const ctx = ctx2d()
       ctx.fillStyle = colorRef.current
@@ -183,7 +231,11 @@ export default function DrawPad({ onBack }) {
     if (!drawing.current) return
     const p = pointFrom(e)
 
-    if (toolRef.current === 'line') {
+    if (toolRef.current === 'line' && neonRef.current) {
+      strokePoints.current.push(p)
+      clearLayer(previewRef.current)
+      neonStroke(previewRef.current.getContext('2d'), traceLine(strokePoints.current))
+    } else if (toolRef.current === 'line') {
       const ctx = ctx2d()
       ctx.strokeStyle = colorRef.current
       ctx.lineWidth = LINE_WIDTH
@@ -205,6 +257,11 @@ export default function DrawPad({ onBack }) {
     if (!drawing.current) return
     drawing.current = false
     const shape = SHAPES.find((s) => s.key === toolRef.current)
+    if (!shape && strokePoints.current.length) {
+      clearLayer(previewRef.current)
+      neonStroke(ctx2d(), traceLine(strokePoints.current))
+      strokePoints.current = []
+    }
     if (shape) {
       clearLayer(previewRef.current)
       const a = startPoint.current
@@ -281,6 +338,14 @@ export default function DrawPad({ onBack }) {
             aria-label="Shapes"
           >
             {currentShape.icon}
+          </button>
+          <button
+            className={`tool-btn neon-btn${neon ? ' active' : ''}`}
+            onClick={() => { setNeon((n) => !n); setPickerOpen(false) }}
+            aria-label="Neon"
+            aria-pressed={neon}
+          >
+            ✨
           </button>
           <span className="draw-swatch" style={{ background: color }} />
           <input
