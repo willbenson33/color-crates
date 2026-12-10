@@ -12,7 +12,9 @@ and a per-round timer.
   the repo is ever renamed.
 
 ## Layout
-- `src/App.jsx` — state machine (`menu` → `playing` → `crate`), score/streak/timer, prize bag.
+- `src/App.jsx` — state machine (`hub` → Color Crates `menu` → `playing` → `crate`, or `hub` → `draw`), score/streak/timer, prize bag.
+- `src/components/GameHub.jsx` — "Game Room" picker shown first; lists the games (add new games to its `GAMES` list).
+- `src/components/DrawPad.jsx` — Finger Paint: canvas drawing with a color slider.
 - `src/components/StartMenu.jsx` — difficulty picker + best score.
 - `src/components/GameBoard.jsx` — prompt, color grid, HUD, per-round timer.
 - `src/components/CrateReveal.jsx` — success → open crate → prize → Next Round.

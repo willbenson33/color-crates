@@ -3,6 +3,7 @@ import StartMenu from './components/StartMenu.jsx'
 import GameBoard from './components/GameBoard.jsx'
 import CrateReveal from './components/CrateReveal.jsx'
 import DrawPad from './components/DrawPad.jsx'
+import GameHub from './components/GameHub.jsx'
 import { makePrizeBag, PRIZES } from './data/prizes.js'
 import './App.css'
 
@@ -20,7 +21,7 @@ function formatTime(seconds) {
 
 export default function App() {
   const [devMode, setDevMode] = useState(() => window.location.pathname.includes('/dev'))
-  const [phase, setPhase] = useState('menu') // 'menu' | 'playing' | 'crate' | 'draw'
+  const [phase, setPhase] = useState('hub') // 'hub' | 'menu' | 'playing' | 'crate' | 'draw'
   const [difficulty, setDifficulty] = useState('easy')
   // Hardcore mode: a single wrong pick ends the run.
   const [hardcore, setHardcore] = useState(false)
@@ -125,6 +126,10 @@ export default function App() {
         </div>
       )}
 
+      {phase === 'hub' && (
+        <GameHub onPick={(game) => setPhase(game === 'draw' ? 'draw' : 'menu')} />
+      )}
+
       {phase === 'menu' && (
         <StartMenu
           bestScore={bestScore}
@@ -132,7 +137,7 @@ export default function App() {
           hardcore={hardcore}
           onToggleHardcore={() => setHardcore((h) => !h)}
           onDevUnlock={() => setDevMode(true)}
-          onDraw={() => setPhase('draw')}
+          onBack={() => setPhase('hub')}
         />
       )}
 
@@ -150,7 +155,7 @@ export default function App() {
         />
       )}
 
-      {phase === 'draw' && <DrawPad onBack={quitToMenu} />}
+      {phase === 'draw' && <DrawPad onBack={() => setPhase('hub')} />}
 
       {phase === 'crate' && (
         <CrateReveal

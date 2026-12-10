@@ -98,7 +98,7 @@ export default function DrawPad({ onBack }) {
   return (
     <div className="screen draw">
       <div className="hud">
-        <button className="quit-btn" onClick={onBack}>← Menu</button>
+        <button className="quit-btn" onClick={onBack}>← Games</button>
         <h2 className="draw-title">🖍️ Finger Paint</h2>
         <button className="quit-btn" onClick={clearCanvas}>🧽 Clear</button>
       </div>
