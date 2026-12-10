@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import HoldToExit from './HoldToExit.jsx'
 
 const LINE_WIDTH = 8
 
@@ -219,8 +220,8 @@ export default function DrawPad({ onBack }) {
       />
 
       <div className="draw-bar draw-bar-top">
-        <button className="draw-btn" onClick={onBack}>← Games</button>
         <button className="draw-btn" onClick={clearCanvas}>🧽 Clear</button>
+        <HoldToExit onExit={onBack} />
       </div>
 
       <div className="draw-bar draw-bar-bottom">
