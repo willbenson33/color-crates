@@ -141,20 +141,32 @@ export default function DrawPad({ onBack }) {
     return () => window.removeEventListener('resize', resize)
   }, [])
 
-  // Phones start text selection, the magnifier and long-press menus from raw
-  // touch events, which pointer-event preventDefault doesn't stop. Block them
-  // natively (non-passive) on the drawing surface. The slider and buttons are
-  // left alone so they still respond normally.
+  // Touch drawing, via native touch events. Each finger in changedTouches
+  // has its own stable `identifier`, so every finger gets its own line.
+  // Listeners are non-passive so preventDefault also stops the phone's text
+  // selection, magnifier and long-press menus. The slider and buttons are
+  // outside the canvas, so they still respond normally.
   useEffect(() => {
     const canvas = canvasRef.current
     const block = (e) => e.preventDefault()
-    canvas.addEventListener('touchstart', block, { passive: false })
-    canvas.addEventListener('touchmove', block, { passive: false })
+    const each = (e, fn) => {
+      e.preventDefault()
+      for (const t of e.changedTouches) fn(t)
+    }
+    const onStart = (e) => each(e, (t) => strokeFns.current.startStroke('t' + t.identifier, strokeFns.current.pointFrom(t)))
+    const onMove = (e) => each(e, (t) => strokeFns.current.moveStroke('t' + t.identifier, strokeFns.current.pointFrom(t)))
+    const onEnd = (e) => each(e, (t) => strokeFns.current.endStroke('t' + t.identifier))
+    canvas.addEventListener('touchstart', onStart, { passive: false })
+    canvas.addEventListener('touchmove', onMove, { passive: false })
+    canvas.addEventListener('touchend', onEnd, { passive: false })
+    canvas.addEventListener('touchcancel', onEnd, { passive: false })
     document.addEventListener('selectstart', block)
     document.addEventListener('contextmenu', block)
     return () => {
-      canvas.removeEventListener('touchstart', block)
-      canvas.removeEventListener('touchmove', block)
+      canvas.removeEventListener('touchstart', onStart)
+      canvas.removeEventListener('touchmove', onMove)
+      canvas.removeEventListener('touchend', onEnd)
+      canvas.removeEventListener('touchcancel', onEnd)
       document.removeEventListener('selectstart', block)
       document.removeEventListener('contextmenu', block)
     }
@@ -233,22 +245,22 @@ export default function DrawPad({ onBack }) {
     }
   }
 
-  function handleDown(e) {
-    e.preventDefault()
-    if (pickerOpen) setPickerOpen(false)
-    canvasRef.current.setPointerCapture(e.pointerId)
-    const p = pointFrom(e)
+  // ---- Stroke lifecycle, keyed by a per-finger id ----
+  // Touch input uses Touch.identifier (reliably unique per finger on phones);
+  // mouse and stylus use pointerId. Both feed these three functions.
+  function startStroke(id, p) {
+    setPickerOpen(false)
     const shape = SHAPES.find((s) => s.key === toolRef.current)
 
     if (shape) {
       // Shapes are one at a time: extra fingers are ignored while one is dragged.
       if (strokes.current.size > 0) return
-      strokes.current.set(e.pointerId, { shape, start: p, last: p })
+      strokes.current.set(id, { shape, start: p, last: p })
       return
     }
 
     const st = { last: p, points: [p], neon: neonRef.current, color: colorRef.current }
-    strokes.current.set(e.pointerId, st)
+    strokes.current.set(id, st)
     if (st.neon) {
       // Neon lines are previewed on the top layer and committed on release,
       // so the glow is drawn once over the whole line instead of piling up.
@@ -263,10 +275,9 @@ export default function DrawPad({ onBack }) {
     }
   }
 
-  function handleMove(e) {
-    const st = strokes.current.get(e.pointerId)
+  function moveStroke(id, p) {
+    const st = strokes.current.get(id)
     if (!st) return
-    const p = pointFrom(e)
 
     if (st.shape) {
       st.last = p
@@ -287,10 +298,10 @@ export default function DrawPad({ onBack }) {
     }
   }
 
-  function handleUp(e) {
-    const st = strokes.current.get(e.pointerId)
+  function endStroke(id) {
+    const st = strokes.current.get(id)
     if (!st) return
-    strokes.current.delete(e.pointerId)
+    strokes.current.delete(id)
 
     if (st.shape) {
       const a = st.start
@@ -314,6 +325,28 @@ export default function DrawPad({ onBack }) {
     }
   }
 
+  // Mouse and stylus. Touch is handled by the native touch listeners below,
+  // because some phone browsers don't give each finger its own pointerId,
+  // which made two fingers zigzag into one line.
+  function handlePointerDown(e) {
+    if (e.pointerType === 'touch') return
+    e.preventDefault()
+    canvasRef.current.setPointerCapture(e.pointerId)
+    startStroke('p' + e.pointerId, pointFrom(e))
+  }
+  function handlePointerMove(e) {
+    if (e.pointerType === 'touch') return
+    moveStroke('p' + e.pointerId, pointFrom(e))
+  }
+  function handlePointerUp(e) {
+    if (e.pointerType === 'touch') return
+    endStroke('p' + e.pointerId)
+  }
+
+  // Latest stroke functions, for the native touch listeners (registered once).
+  const strokeFns = useRef(null)
+  strokeFns.current = { startStroke, moveStroke, endStroke, pointFrom }
+
   function clearCanvas() {
     clearLayer(canvasRef.current)
   }
@@ -329,10 +362,10 @@ export default function DrawPad({ onBack }) {
       <canvas
         ref={canvasRef}
         className="draw-canvas"
-        onPointerDown={handleDown}
-        onPointerMove={handleMove}
-        onPointerUp={handleUp}
-        onPointerCancel={handleUp}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
       />
       <canvas ref={previewRef} className="draw-canvas draw-preview" aria-hidden="true" />
 
