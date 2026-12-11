@@ -11,6 +11,19 @@
   box-sizing: border-box;
 }
 
+/* It's a touch game: nothing should be selectable or long-press-able. No
+   text highlighting, no iOS "copy / look up / save image" callout, no grey
+   flash on tap, no drag-to-copy of emoji or images. */
+html, body, #root, #root * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-drag: none;
+}
+/* Stop double-tap-to-zoom delays on buttons and the slider. */
+button, input, canvas { touch-action: manipulation; }
+
 html,
 body,
 #root {

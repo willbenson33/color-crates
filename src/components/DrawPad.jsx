@@ -139,6 +139,25 @@ export default function DrawPad({ onBack }) {
     return () => window.removeEventListener('resize', resize)
   }, [])
 
+  // Phones start text selection, the magnifier and long-press menus from raw
+  // touch events, which pointer-event preventDefault doesn't stop. Block them
+  // natively (non-passive) on the drawing surface. The slider and buttons are
+  // left alone so they still respond normally.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const block = (e) => e.preventDefault()
+    canvas.addEventListener('touchstart', block, { passive: false })
+    canvas.addEventListener('touchmove', block, { passive: false })
+    document.addEventListener('selectstart', block)
+    document.addEventListener('contextmenu', block)
+    return () => {
+      canvas.removeEventListener('touchstart', block)
+      canvas.removeEventListener('touchmove', block)
+      document.removeEventListener('selectstart', block)
+      document.removeEventListener('contextmenu', block)
+    }
+  }, [])
+
   function ctx2d() {
     return canvasRef.current.getContext('2d')
   }
@@ -292,7 +311,7 @@ export default function DrawPad({ onBack }) {
   }
 
   return (
-    <div className="draw-full">
+    <div className="draw-full" onContextMenu={(e) => e.preventDefault()}>
       <canvas
         ref={canvasRef}
         className="draw-canvas"
