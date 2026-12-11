@@ -323,7 +323,15 @@ export default function DrawPad({ onBack }) {
       <canvas ref={previewRef} className="draw-canvas draw-preview" aria-hidden="true" />
 
       <div className="draw-bar draw-bar-top">
-        <HoldButton onHold={clearCanvas} icon="🧽" label="Hold to clear" />
+        <button
+          type="button"
+          className="round-btn"
+          onClick={clearCanvas}
+          aria-label="Clear"
+          title="Clear"
+        >
+          🧽
+        </button>
         <HoldButton onHold={onBack} icon="↩" label="Hold to go back" />
       </div>
 
