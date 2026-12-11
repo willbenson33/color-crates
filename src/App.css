@@ -697,3 +697,9 @@
   transition: transform 0.1s ease;
 }
 .round-btn:active { transform: scale(0.9); }
+
+.zigzag-btn.active {
+  border-color: #ffd54f;
+  background: rgba(255, 213, 79, 0.22);
+  box-shadow: 0 0 10px #ffd54f, 0 0 20px #ff9800;
+}

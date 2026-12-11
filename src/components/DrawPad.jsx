@@ -92,6 +92,11 @@ export default function DrawPad({ onBack }) {
   const [neon, setNeon] = useState(false)
   const neonRef = useRef(neon)
   neonRef.current = neon
+  // Zigzag mode: every finger feeds ONE shared line, so it zaps back and
+  // forth between all the fingers on the screen.
+  const [zigzag, setZigzag] = useState(false)
+  const zigzagRef = useRef(zigzag)
+  zigzagRef.current = zigzag
   const currentShape = SHAPES.find((s) => s.key === shapeKey)
 
   // Size both canvases to fill the screen (at device pixel ratio for crisp
@@ -239,7 +244,8 @@ export default function DrawPad({ onBack }) {
     const preview = previewRef.current
     const ctx = preview.getContext('2d')
     clearLayer(preview)
-    for (const st of strokes.current.values()) {
+    // A zigzag line is shared by several fingers: draw each stroke once.
+    for (const st of new Set(strokes.current.values())) {
       if (st.shape) drawShape(ctx, st.shape, st.start, st.last)
       else if (st.neon) neonStroke(ctx, traceLine(st.points), st.color)
     }
@@ -259,7 +265,18 @@ export default function DrawPad({ onBack }) {
       return
     }
 
-    const st = { last: p, points: [p], neon: neonRef.current, color: colorRef.current }
+    if (zigzagRef.current) {
+      // Join the shared line if one is already going, and zap straight to
+      // the new finger.
+      const shared = [...strokes.current.values()].find((s) => s.zigzag)
+      if (shared) {
+        strokes.current.set(id, shared)
+        moveStroke(id, p)
+        return
+      }
+    }
+
+    const st = { last: p, points: [p], neon: neonRef.current, color: colorRef.current, zigzag: zigzagRef.current }
     strokes.current.set(id, st)
     if (st.neon) {
       // Neon lines are previewed on the top layer and committed on release,
@@ -302,6 +319,8 @@ export default function DrawPad({ onBack }) {
     const st = strokes.current.get(id)
     if (!st) return
     strokes.current.delete(id)
+    // A shared zigzag line is only finished when its last finger lifts.
+    if (st.zigzag && [...strokes.current.values()].includes(st)) return
 
     if (st.shape) {
       const a = st.start
@@ -422,6 +441,14 @@ export default function DrawPad({ onBack }) {
             aria-pressed={neon}
           >
             ✨
+          </button>
+          <button
+            className={`tool-btn zigzag-btn${zigzag ? ' active' : ''}`}
+            onClick={() => { setZigzag((z) => !z); setPickerOpen(false) }}
+            aria-label="Zigzag"
+            aria-pressed={zigzag}
+          >
+            ⚡
           </button>
           <span className="draw-swatch" style={{ background: color }} />
           <input

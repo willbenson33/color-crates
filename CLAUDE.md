@@ -14,7 +14,7 @@ and a per-round timer.
 ## Layout
 - `src/App.jsx` — state machine (`hub` → Color Crates `menu` → `playing` → `crate`, or `hub` → `draw`), score/streak/timer, prize bag.
 - `src/components/GameHub.jsx` — "Game Room" picker shown first; lists the games (add new games to its `GAMES` list).
-- `src/components/DrawPad.jsx` — Finger Paint: full-screen (borderless) canvas, multi-touch line drawing (touch via native touch events keyed by Touch.identifier — some phones don’t give each finger its own pointerId; mouse/pen via pointer events), shape tool (circle, square, triangle, star, heart — drag to size, tap to stamp; currently hidden via `SHOW_SHAPES`), ✨ neon toggle (glowing lines; shapes become glowing outlines), color slider. 🧽 Clear (top left) is a plain tap; the back arrow (top right) is a hold-for-3s button with a filling ring — `HoldButton.jsx`.
+- `src/components/DrawPad.jsx` — Finger Paint: full-screen (borderless) canvas, multi-touch line drawing (touch via native touch events keyed by Touch.identifier — some phones don’t give each finger its own pointerId; mouse/pen via pointer events), shape tool (circle, square, triangle, star, heart — drag to size, tap to stamp; currently hidden via `SHOW_SHAPES`), ✨ neon toggle (glowing lines; shapes become glowing outlines), ⚡ zigzag toggle (all fingers share one line that zaps between them), color slider. 🧽 Clear (top left) is a plain tap; the back arrow (top right) is a hold-for-3s button with a filling ring — `HoldButton.jsx`.
 - `src/components/StartMenu.jsx` — difficulty picker + best score.
 - `src/components/GameBoard.jsx` — prompt, color grid, HUD, per-round timer.
 - `src/components/CrateReveal.jsx` — success → open crate → prize → Next Round.
