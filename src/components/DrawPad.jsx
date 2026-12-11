@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import HoldButton from './HoldButton.jsx'
 
 const LINE_WIDTH = 8
+// The shape tool is built but hidden for now. Flip to true to bring the
+// shape button back.
+const SHOW_SHAPES = false
 
 // Shapes you can drag out on the canvas. `path` traces the shape inside the
 // box (x, y, w, h) so it stretches to however far you drag.
@@ -72,10 +75,10 @@ function sliderToColor(value) {
 
 export default function DrawPad({ onBack }) {
   const canvasRef = useRef(null)
-  const drawing = useRef(false)
-  const startPoint = useRef(null)
-  const lastPoint = useRef(null)
-  const previewRef = useRef(null) // see-through layer for the live shape preview
+  // Every finger currently on the canvas, keyed by pointerId, so several
+  // lines can be drawn at once. Each entry remembers its own color and mode.
+  const strokes = useRef(new Map())
+  const previewRef = useRef(null) // see-through layer for live previews (neon lines, shapes)
   const pendingResize = useRef(false)
   const [slider, setSlider] = useState(5)
   const [tool, setTool] = useState('line') // 'line' or a shape key
@@ -89,14 +92,13 @@ export default function DrawPad({ onBack }) {
   const [neon, setNeon] = useState(false)
   const neonRef = useRef(neon)
   neonRef.current = neon
-  const strokePoints = useRef([]) // the current neon line, redrawn whole each move
   const currentShape = SHAPES.find((s) => s.key === shapeKey)
 
   // Size both canvases to fill the screen (at device pixel ratio for crisp
   // lines). The drawing is copied across synchronously so nothing is redrawn
-  // late, and resizes that arrive mid-stroke wait until the finger lifts.
+  // late, and resizes that arrive mid-stroke wait until every finger lifts.
   function resize() {
-    if (drawing.current) {
+    if (strokes.current.size > 0) {
       pendingResize.current = true
       return
     }
@@ -177,9 +179,8 @@ export default function DrawPad({ onBack }) {
 
   // Neon look: a wide colored glow, a solid colored tube, then a bright
   // white-hot core down the middle. `trace` builds the path to stroke.
-  function neonStroke(ctx, trace) {
+  function neonStroke(ctx, trace, color = colorRef.current) {
     const dpr = window.devicePixelRatio || 1 // shadowBlur ignores the canvas scale
-    const color = colorRef.current
     ctx.save()
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
@@ -220,26 +221,42 @@ export default function DrawPad({ onBack }) {
     ctx.fill()
   }
 
+  // Redraw the preview layer: every neon line still being drawn, plus any
+  // shape being dragged out.
+  function renderPreview() {
+    const preview = previewRef.current
+    const ctx = preview.getContext('2d')
+    clearLayer(preview)
+    for (const st of strokes.current.values()) {
+      if (st.shape) drawShape(ctx, st.shape, st.start, st.last)
+      else if (st.neon) neonStroke(ctx, traceLine(st.points), st.color)
+    }
+  }
+
   function handleDown(e) {
     e.preventDefault()
-    if (drawing.current) return // ignore a second finger mid-stroke
-    setPickerOpen(false)
+    if (pickerOpen) setPickerOpen(false)
     canvasRef.current.setPointerCapture(e.pointerId)
-    drawing.current = true
     const p = pointFrom(e)
-    startPoint.current = p
-    lastPoint.current = p
+    const shape = SHAPES.find((s) => s.key === toolRef.current)
 
-    if (toolRef.current === 'line' && neonRef.current) {
+    if (shape) {
+      // Shapes are one at a time: extra fingers are ignored while one is dragged.
+      if (strokes.current.size > 0) return
+      strokes.current.set(e.pointerId, { shape, start: p, last: p })
+      return
+    }
+
+    const st = { last: p, points: [p], neon: neonRef.current, color: colorRef.current }
+    strokes.current.set(e.pointerId, st)
+    if (st.neon) {
       // Neon lines are previewed on the top layer and committed on release,
       // so the glow is drawn once over the whole line instead of piling up.
-      strokePoints.current = [p]
-      clearLayer(previewRef.current)
-      neonStroke(previewRef.current.getContext('2d'), traceLine(strokePoints.current))
-    } else if (toolRef.current === 'line') {
+      renderPreview()
+    } else {
       // Draw a dot so a single tap leaves a mark.
       const ctx = ctx2d()
-      ctx.fillStyle = colorRef.current
+      ctx.fillStyle = st.color
       ctx.beginPath()
       ctx.arc(p.x, p.y, LINE_WIDTH / 2, 0, Math.PI * 2)
       ctx.fill()
@@ -247,54 +264,51 @@ export default function DrawPad({ onBack }) {
   }
 
   function handleMove(e) {
-    if (!drawing.current) return
+    const st = strokes.current.get(e.pointerId)
+    if (!st) return
     const p = pointFrom(e)
 
-    if (toolRef.current === 'line' && neonRef.current) {
-      strokePoints.current.push(p)
-      clearLayer(previewRef.current)
-      neonStroke(previewRef.current.getContext('2d'), traceLine(strokePoints.current))
-    } else if (toolRef.current === 'line') {
+    if (st.shape) {
+      st.last = p
+      renderPreview()
+    } else if (st.neon) {
+      st.points.push(p)
+      st.last = p
+      renderPreview()
+    } else {
       const ctx = ctx2d()
-      ctx.strokeStyle = colorRef.current
+      ctx.strokeStyle = st.color
       ctx.lineWidth = LINE_WIDTH
       ctx.beginPath()
-      ctx.moveTo(lastPoint.current.x, lastPoint.current.y)
+      ctx.moveTo(st.last.x, st.last.y)
       ctx.lineTo(p.x, p.y)
       ctx.stroke()
-    } else {
-      // Live preview lives on the top layer only: wipe it and draw the shape
-      // fresh. The real drawing underneath is never touched until release.
-      const preview = previewRef.current
-      clearLayer(preview)
-      drawShape(preview.getContext('2d'), SHAPES.find((s) => s.key === toolRef.current), startPoint.current, p)
+      st.last = p
     }
-    lastPoint.current = p
   }
 
-  function handleUp() {
-    if (!drawing.current) return
-    drawing.current = false
-    const shape = SHAPES.find((s) => s.key === toolRef.current)
-    if (!shape && strokePoints.current.length) {
-      clearLayer(previewRef.current)
-      neonStroke(ctx2d(), traceLine(strokePoints.current))
-      strokePoints.current = []
-    }
-    if (shape) {
-      clearLayer(previewRef.current)
-      const a = startPoint.current
-      const b = lastPoint.current
+  function handleUp(e) {
+    const st = strokes.current.get(e.pointerId)
+    if (!st) return
+    strokes.current.delete(e.pointerId)
+
+    if (st.shape) {
+      const a = st.start
+      const b = st.last
       if (Math.abs(b.x - a.x) < 10 && Math.abs(b.y - a.y) < 10) {
         // A tap (no real drag) stamps a medium-sized shape centered on the finger.
-        drawShape(ctx2d(), shape, { x: a.x - 40, y: a.y - 40 }, { x: a.x + 40, y: a.y + 40 })
+        drawShape(ctx2d(), st.shape, { x: a.x - 40, y: a.y - 40 }, { x: a.x + 40, y: a.y + 40 })
       } else {
         // Commit exactly one shape, where the finger let go.
-        drawShape(ctx2d(), shape, a, b)
+        drawShape(ctx2d(), st.shape, a, b)
       }
+    } else if (st.neon) {
+      neonStroke(ctx2d(), traceLine(st.points), st.color)
     }
-    lastPoint.current = null
-    if (pendingResize.current) {
+    // Other fingers may still be drawing: redraw just their previews.
+    renderPreview()
+
+    if (strokes.current.size === 0 && pendingResize.current) {
       pendingResize.current = false
       resize()
     }
@@ -359,13 +373,15 @@ export default function DrawPad({ onBack }) {
           >
             ✏️
           </button>
-          <button
-            className={`tool-btn${tool !== 'line' ? ' active' : ''}`}
-            onClick={() => { setTool(shapeKey); setPickerOpen((o) => !o) }}
-            aria-label="Shapes"
-          >
-            {currentShape.icon}
-          </button>
+          {SHOW_SHAPES && (
+            <button
+              className={`tool-btn${tool !== 'line' ? ' active' : ''}`}
+              onClick={() => { setTool(shapeKey); setPickerOpen((o) => !o) }}
+              aria-label="Shapes"
+            >
+              {currentShape.icon}
+            </button>
+          )}
           <button
             className={`tool-btn neon-btn${neon ? ' active' : ''}`}
             onClick={() => { setNeon((n) => !n); setPickerOpen(false) }}
