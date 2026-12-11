@@ -32,7 +32,7 @@ function makeBottomParticles(count) {
   }))
 }
 
-export default function CrateReveal({ prize, score, streak, timeLabel, onNext, onQuit }) {
+export default function CrateReveal({ prize, score, streak, timeLabel, onNext }) {
   const [opened, setOpened] = useState(false)
   const [party, setParty] = useState(false)
   // The dessert the gift turns into — picked when the party is triggered.
@@ -132,7 +132,6 @@ export default function CrateReveal({ prize, score, streak, timeLabel, onNext, o
       {opened && (prize?.emoji !== '🎁' || party) && (
         <div className="crate-actions">
           <button className="next-btn" onClick={onNext}>Next Round →</button>
-          <button className="quit-btn-alt" onClick={onQuit}>Quit to Menu</button>
         </div>
       )}
     </div>

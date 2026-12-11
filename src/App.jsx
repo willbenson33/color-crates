@@ -4,6 +4,7 @@ import GameBoard from './components/GameBoard.jsx'
 import CrateReveal from './components/CrateReveal.jsx'
 import DrawPad from './components/DrawPad.jsx'
 import GameHub from './components/GameHub.jsx'
+import TripleTapButton from './components/TripleTapButton.jsx'
 import { makePrizeBag, PRIZES } from './data/prizes.js'
 import './App.css'
 
@@ -99,7 +100,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app${phase !== 'hub' ? ' has-nav' : ''}`}>
       {devMode && (
         <div className="dev-tools">
           <button
@@ -126,6 +127,14 @@ export default function App() {
         </div>
       )}
 
+      {/* One way back, everywhere: a triple-tap ↩ in the top-right corner of
+          every game screen returns to the Game Room. */}
+      {phase !== 'hub' && (
+        <div className="app-nav">
+          <TripleTapButton onTripleTap={() => setPhase('hub')} icon="↩" label="Triple tap to go back to games" />
+        </div>
+      )}
+
       {phase === 'hub' && (
         <GameHub onPick={(game) => setPhase(game === 'draw' ? 'draw' : 'menu')} />
       )}
@@ -137,7 +146,6 @@ export default function App() {
           hardcore={hardcore}
           onToggleHardcore={() => setHardcore((h) => !h)}
           onDevUnlock={() => setDevMode(true)}
-          onBack={() => setPhase('hub')}
         />
       )}
 
@@ -151,11 +159,10 @@ export default function App() {
           onCorrect={handleCorrect}
           onWrong={handleWrong}
           onLose={quitToMenu}
-          onQuit={quitToMenu}
         />
       )}
 
-      {phase === 'draw' && <DrawPad onBack={() => setPhase('hub')} />}
+      {phase === 'draw' && <DrawPad />}
 
       {phase === 'crate' && (
         <CrateReveal
@@ -164,7 +171,6 @@ export default function App() {
           streak={streak}
           timeLabel={formatTime(totalTime)}
           onNext={nextRound}
-          onQuit={quitToMenu}
         />
       )}
     </div>

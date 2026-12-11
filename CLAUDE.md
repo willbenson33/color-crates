@@ -12,9 +12,9 @@ and a per-round timer.
   the repo is ever renamed.
 
 ## Layout
-- `src/App.jsx` — state machine (`hub` → Color Crates `menu` → `playing` → `crate`, or `hub` → `draw`), score/streak/timer, prize bag.
+- `src/App.jsx` — state machine (`hub` → Color Crates `menu` → `playing` → `crate`, or `hub` → `draw`), score/streak/timer, prize bag. Navigation is uniform: every non-hub screen shows one triple-tap ↩ button (top right, `.app-nav`) that returns to the Game Room — games don't render their own back/quit buttons.
 - `src/components/GameHub.jsx` — "Game Room" picker shown first; lists the games (add new games to its `GAMES` list).
-- `src/components/DrawPad.jsx` — Finger Paint: full-screen (borderless) canvas, multi-touch line drawing (touch via native touch events keyed by Touch.identifier — some phones don’t give each finger its own pointerId; mouse/pen via pointer events), shape tool (circle, square, triangle, star, heart — drag to size, tap to stamp; currently hidden via `SHOW_SHAPES`), ✨ neon toggle (glowing lines; shapes become glowing outlines), ⚡ zigzag toggle (all fingers share one line that zaps between them), color slider (starts on pink). 🧽 Clear (top left) and ↩ back (top right) each need a quick triple tap (dots fill per tap, resets after a 700ms pause) — `TripleTapButton.jsx`.
+- `src/components/DrawPad.jsx` — Finger Paint: full-screen (borderless) canvas, multi-touch line drawing (touch via native touch events keyed by Touch.identifier — some phones don’t give each finger its own pointerId; mouse/pen via pointer events), shape tool (circle, square, triangle, star, heart — drag to size, tap to stamp; currently hidden via `SHOW_SHAPES`), ✨ neon toggle (glowing lines; shapes become glowing outlines), ⚡ zigzag toggle (all fingers share one line that zaps between them), color slider (starts on pink). 🧽 Clear (top left) needs a quick triple tap (dots fill per tap, resets after a 700ms pause) — `TripleTapButton.jsx`, the same button App uses for ↩ back.
 - `src/components/StartMenu.jsx` — difficulty picker + best score.
 - `src/components/GameBoard.jsx` — prompt, color grid, HUD, per-round timer.
 - `src/components/CrateReveal.jsx` — success → open crate → prize → Next Round.

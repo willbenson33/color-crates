@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { DIFFICULTIES, makeRound } from '../data/colors.js'
 
-export default function GameBoard({ difficulty, score, streak, hardcore, timeLabel, onCorrect, onWrong, onLose, onQuit }) {
+export default function GameBoard({ difficulty, score, streak, hardcore, timeLabel, onCorrect, onWrong, onLose }) {
   const config = DIFFICULTIES[difficulty] ?? DIFFICULTIES.easy
 
   // A round is regenerated whenever we re-enter the playing phase. Using a
@@ -50,7 +50,6 @@ export default function GameBoard({ difficulty, score, streak, hardcore, timeLab
       )}
 
       <div className="hud">
-        <button className="quit-btn" onClick={onQuit}>← Menu</button>
         <div className="hud-stats">
           <span className="hud-score">Score: {score}</span>
           <span className="hud-time">⏱ {timeLabel}</span>

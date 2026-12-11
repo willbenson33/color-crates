@@ -224,10 +224,10 @@
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   margin-bottom: 10px;
 }
-.hud-stats { display: flex; gap: 14px; font-weight: 600; flex-wrap: wrap; justify-content: flex-end; }
+.hud-stats { display: flex; gap: 14px; font-weight: 600; flex-wrap: wrap; justify-content: center; }
 .hud-time { color: #80deea; }
 .hud-streak { color: #ffb74d; }
 
@@ -636,7 +636,6 @@
 .hub-name { font-size: 1.4rem; font-weight: 700; }
 .hub-desc { color: var(--muted); font-size: 0.95rem; }
 
-.back-to-hub { align-self: flex-start; }
 
 /* The preview layer sits on top of the drawing: it must never catch
    touches or clicks, or nothing underneath can be drawn on. */
@@ -653,7 +652,7 @@
   width: 60px;
   height: 60px;
   padding: 0;
-  border: none;
+  border: 2px solid rgba(255, 255, 255, 0.35); /* visible on dark and light screens */
   border-radius: 50%;
   background: rgba(26, 21, 53, 0.78);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
@@ -694,3 +693,13 @@
   30% { transform: rotate(-10deg); }
   70% { transform: rotate(8deg); }
 }
+
+/* Shared back-to-Game-Room button: same spot on every game screen. */
+.app-nav {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 400; /* above Finger Paint's full-screen canvas (100) */
+}
+/* Keep page content clear of the corner button. */
+.app.has-nav .screen { padding-top: 56px; }

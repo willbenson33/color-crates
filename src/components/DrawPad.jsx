@@ -73,7 +73,7 @@ function sliderToColor(value) {
   return `hsl(${hue}, 90%, 55%)`
 }
 
-export default function DrawPad({ onBack }) {
+export default function DrawPad() {
   const canvasRef = useRef(null)
   // Every finger currently on the canvas, keyed by pointerId, so several
   // lines can be drawn at once. Each entry remembers its own color and mode.
@@ -411,7 +411,6 @@ export default function DrawPad({ onBack }) {
 
       <div className="draw-bar draw-bar-top">
         <TripleTapButton onTripleTap={clearCanvas} icon="🧽" label="Triple tap to clear" />
-        <TripleTapButton onTripleTap={onBack} icon="↩" label="Triple tap to go back" />
       </div>
 
       <div className="draw-bar draw-bar-bottom">

@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { DIFFICULTIES } from '../data/colors.js'
 
-export default function StartMenu({ bestScore, onStart, hardcore, onToggleHardcore, onDevUnlock, onBack }) {
+export default function StartMenu({ bestScore, onStart, hardcore, onToggleHardcore, onDevUnlock }) {
   const tapCount = useRef(0)
   const tapTimer = useRef(null)
 
@@ -18,7 +18,6 @@ export default function StartMenu({ bestScore, onStart, hardcore, onToggleHardco
 
   return (
     <div className="screen menu">
-      <button type="button" className="quit-btn back-to-hub" onClick={onBack}>← Games</button>
       <h1 className="title">
         <span className="title-word-color" onClick={handleColorTap} style={{ cursor: 'default' }}>
           <span className="title-color title-c1">C</span>
