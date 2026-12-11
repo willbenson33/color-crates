@@ -703,3 +703,28 @@
   background: rgba(255, 213, 79, 0.22);
   box-shadow: 0 0 10px #ffd54f, 0 0 20px #ff9800;
 }
+
+/* Triple-tap Clear: three dots fill in as you tap. */
+.clear-btn { position: relative; }
+.clear-btn.armed { animation: clear-wiggle 0.25s ease; }
+.tap-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+}
+.tap-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.1s ease, transform 0.1s ease;
+}
+.tap-dot.on { background: #ffd54f; transform: scale(1.25); }
+@keyframes clear-wiggle {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-10deg); }
+  70% { transform: rotate(8deg); }
+}
