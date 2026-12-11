@@ -80,7 +80,7 @@ export default function DrawPad({ onBack }) {
   const strokes = useRef(new Map())
   const previewRef = useRef(null) // see-through layer for live previews (neon lines, shapes)
   const pendingResize = useRef(false)
-  const [slider, setSlider] = useState(5)
+  const [slider, setSlider] = useState(326) // starts on pink (hue ≈ 331°)
   const [tool, setTool] = useState('line') // 'line' or a shape key
   const [shapeKey, setShapeKey] = useState('circle') // last shape picked
   const [pickerOpen, setPickerOpen] = useState(false)
