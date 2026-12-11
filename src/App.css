@@ -638,51 +638,7 @@
 
 .back-to-hub { align-self: flex-start; }
 
-/* Hold buttons (back arrow, Clear): a ring fills over 3s while held. */
-.hold-exit {
-  position: relative;
-  width: 60px;
-  height: 60px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgba(26, 21, 53, 0.78);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.2s ease;
-}
-.hold-exit.holding { transform: scale(1.12); }
-.hold-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg); /* start filling from the top */
-}
-.hold-ring-track { fill: none; stroke: rgba(255, 255, 255, 0.18); stroke-width: 4; }
-.hold-ring-fill { fill: none; stroke: #ffd54f; stroke-width: 5; stroke-linecap: round; }
-.hold-icon {
-  position: relative;
-  color: #fff;
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 60px;
-}
-
-.draw-preview { pointer-events: none; }
-
-.neon-btn.active {
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.18);
-  box-shadow: 0 0 10px #ff4fd8, 0 0 20px #4fc3ff;
-}
-
-/* Plain tap button that matches the round hold buttons (used for Clear). */
+/* Round floating button (Finger Paint's Clear and back). */
 .round-btn {
   width: 60px;
   height: 60px;
@@ -704,9 +660,9 @@
   box-shadow: 0 0 10px #ffd54f, 0 0 20px #ff9800;
 }
 
-/* Triple-tap Clear: three dots fill in as you tap. */
-.clear-btn { position: relative; }
-.clear-btn.armed { animation: clear-wiggle 0.25s ease; }
+/* Triple-tap buttons: three dots fill in as you tap. */
+.triple-tap-btn { position: relative; color: #fff; }
+.triple-tap-btn.armed { animation: clear-wiggle 0.25s ease; }
 .tap-dots {
   position: absolute;
   left: 50%;

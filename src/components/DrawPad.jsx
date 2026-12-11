@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import HoldButton from './HoldButton.jsx'
+import TripleTapButton from './TripleTapButton.jsx'
 
 const LINE_WIDTH = 8
 // The shape tool is built but hidden for now. Flip to true to bring the
@@ -370,26 +370,6 @@ export default function DrawPad({ onBack }) {
     clearLayer(canvasRef.current)
   }
 
-  // Clear needs a quick triple tap so a stray bump can't wipe the picture.
-  // Dots on the button fill in per tap; pausing too long resets the count.
-  const CLEAR_TAPS = 3
-  const CLEAR_WINDOW_MS = 700 // max gap between taps
-  const [clearTaps, setClearTaps] = useState(0)
-  const clearTimer = useRef(null)
-  useEffect(() => () => clearTimeout(clearTimer.current), [])
-
-  function handleClearTap() {
-    clearTimeout(clearTimer.current)
-    const n = clearTaps + 1
-    if (n >= CLEAR_TAPS) {
-      clearCanvas()
-      setClearTaps(0)
-      return
-    }
-    setClearTaps(n)
-    clearTimer.current = setTimeout(() => setClearTaps(0), CLEAR_WINDOW_MS)
-  }
-
   function pickShape(key) {
     setShapeKey(key)
     setTool(key)
@@ -409,21 +389,8 @@ export default function DrawPad({ onBack }) {
       <canvas ref={previewRef} className="draw-canvas draw-preview" aria-hidden="true" />
 
       <div className="draw-bar draw-bar-top">
-        <button
-          type="button"
-          className={`round-btn clear-btn${clearTaps ? ' armed' : ''}`}
-          onClick={handleClearTap}
-          aria-label="Triple tap to clear"
-          title="Triple tap to clear"
-        >
-          🧽
-          <span className="tap-dots" aria-hidden="true">
-            {Array.from({ length: CLEAR_TAPS }, (_, i) => (
-              <span key={i} className={`tap-dot${i < clearTaps ? ' on' : ''}`} />
-            ))}
-          </span>
-        </button>
-        <HoldButton onHold={onBack} icon="↩" label="Hold to go back" />
+        <TripleTapButton onTripleTap={clearCanvas} icon="🧽" label="Triple tap to clear" />
+        <TripleTapButton onTripleTap={onBack} icon="↩" label="Triple tap to go back" />
       </div>
 
       <div className="draw-bar draw-bar-bottom">
