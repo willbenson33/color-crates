@@ -156,9 +156,20 @@ export default function DrawPad({ onBack }) {
     const block = (e) => e.preventDefault()
     const each = (e, fn) => {
       e.preventDefault()
-      for (const t of e.changedTouches) fn(t)
+      // Plain index loop: TouchList isn't iterable in every phone browser.
+      const list = e.changedTouches
+      for (let i = 0; i < list.length; i++) fn(list[i])
     }
-    const onStart = (e) => each(e, (t) => strokeFns.current.startStroke('t' + t.identifier, strokeFns.current.pointFrom(t)))
+    const onStart = (e) => {
+      if (!touchSeen.current) {
+        // First real touch event: from now on fingers come through here.
+        // Drop any stroke the pointer fallback already started for this
+        // finger (pointerdown fires just before touchstart).
+        touchSeen.current = true
+        strokeFns.current.dropPointerTouchStrokes()
+      }
+      each(e, (t) => strokeFns.current.startStroke('t' + t.identifier, strokeFns.current.pointFrom(t)))
+    }
     const onMove = (e) => each(e, (t) => strokeFns.current.moveStroke('t' + t.identifier, strokeFns.current.pointFrom(t)))
     const onEnd = (e) => each(e, (t) => strokeFns.current.endStroke('t' + t.identifier))
     canvas.addEventListener('touchstart', onStart, { passive: false })
@@ -344,27 +355,37 @@ export default function DrawPad({ onBack }) {
     }
   }
 
-  // Mouse and stylus. Touch is handled by the native touch listeners below,
-  // because some phone browsers don't give each finger its own pointerId,
-  // which made two fingers zigzag into one line.
+  // Mouse and stylus always come through pointer events. Fingers prefer the
+  // native touch listeners (some phones don't give each finger its own
+  // pointerId), but if a browser never sends touch events, finger pointer
+  // events are used as a fallback so drawing always works.
+  const touchSeen = useRef(false)
+  const skipPointer = (e) => e.pointerType === 'touch' && touchSeen.current
+
   function handlePointerDown(e) {
-    if (e.pointerType === 'touch') return
+    if (skipPointer(e)) return
     e.preventDefault()
-    canvasRef.current.setPointerCapture(e.pointerId)
+    try { canvasRef.current.setPointerCapture(e.pointerId) } catch { /* not capturable */ }
     startStroke('p' + e.pointerId, pointFrom(e))
   }
   function handlePointerMove(e) {
-    if (e.pointerType === 'touch') return
+    if (skipPointer(e)) return
     moveStroke('p' + e.pointerId, pointFrom(e))
   }
   function handlePointerUp(e) {
-    if (e.pointerType === 'touch') return
+    if (skipPointer(e)) return
     endStroke('p' + e.pointerId)
+  }
+  function dropPointerTouchStrokes() {
+    for (const id of [...strokes.current.keys()]) {
+      if (String(id).startsWith('p')) strokes.current.delete(id)
+    }
+    renderPreview()
   }
 
   // Latest stroke functions, for the native touch listeners (registered once).
   const strokeFns = useRef(null)
-  strokeFns.current = { startStroke, moveStroke, endStroke, pointFrom }
+  strokeFns.current = { startStroke, moveStroke, endStroke, pointFrom, dropPointerTouchStrokes }
 
   function clearCanvas() {
     clearLayer(canvasRef.current)

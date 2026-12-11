@@ -638,6 +638,16 @@
 
 .back-to-hub { align-self: flex-start; }
 
+/* The preview layer sits on top of the drawing: it must never catch
+   touches or clicks, or nothing underneath can be drawn on. */
+.draw-preview { pointer-events: none; }
+
+.neon-btn.active {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 10px #ff4fd8, 0 0 20px #4fc3ff;
+}
+
 /* Round floating button (Finger Paint's Clear and back). */
 .round-btn {
   width: 60px;
